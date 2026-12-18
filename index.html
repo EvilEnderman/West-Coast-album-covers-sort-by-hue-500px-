@@ -31,6 +31,7 @@ h1 { padding:0 12px; }
 <!-- covers are listed automatically from the covers folder.
      file names: Artist___Album, with ___ between artist and album and _ for spaces. -->
 <div class="wall">
+{% assign files = site.static_files | sort: 'path' %}
 {% for f in files %}{% if f.path contains '/covers/' %}
 {% assign albumName = f.basename | replace: '___', ' – ' | replace: '_', ' ' %}
 <img src="{{ f.path | remove_first: '/' }}" alt="{{ albumName }}" title="{{ albumName }}">
