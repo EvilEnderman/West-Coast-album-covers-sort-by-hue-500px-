@@ -2,20 +2,28 @@
 ---
 <!DOCTYPE html>
 <html lang="en">
+
+
 <head>
 <meta charset="utf-8">
+<meta property="og:title" content="West Coast Jack's Heatlist">
+<meta property="og:description" content="Rare 90s West Coast hip hop">
+<meta property="og:image" content="https://albums.ender.company/preview.jpg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="./favicon.ico" type="image/x-icon">
 <title>West Coast Jack's Heatlist</title>
 <style>
-body { margin:0; }
+body { margin:0; font-family: system-ui, sans-serif; }
+body { background:#111; color:#eee; }
 h1 { padding:0 12px; }
 .wall { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); }
 .wall img { display:block; width:100%; aspect-ratio:1; object-fit:cover; }
 </style>
 </head>
-<body>
 
+
+<body>
 <h1>West Coast Jack's Heatlist</h1>
 <p>Work in progress - All images are 500x500px and above with some colour correction from washed out scans</p>
 
@@ -23,14 +31,14 @@ h1 { padding:0 12px; }
 <!-- covers are listed automatically from the covers folder.
      file names: Artist___Album, with ___ between artist and album and _ for spaces. -->
 <div class="wall">
-{% assign files = site.static_files | sort: 'path' %}
 {% for f in files %}{% if f.path contains '/covers/' %}
-<img src="{{ f.path | remove_first: '/' }}" alt="{{ f.basename | replace: '___', ' – ' | replace: '_', ' ' }}">
+{% assign albumName = f.basename | replace: '___', ' – ' | replace: '_', ' ' %}
+<img src="{{ f.path | remove_first: '/' }}" alt="{{ albumName }}" title="{{ albumName }}">
 {% endif %}{% endfor %}
 </div>
 
-<script>
 
+<script>
 // cover is shrunk to 32×32. 
 // washed-out and near-black pixels ignored
 // the rest vote for a hue
@@ -51,6 +59,7 @@ var greySortStart = 1000;   // above every hue (0–359), so grey covers sort la
 var pinned = {
   'Dubee_AKA_Sugawolf': 220 // Was with reds
 };
+
 
 function coverKey(img) {
   for (var name in pinned) {
@@ -83,8 +92,6 @@ function coverKey(img) {
   var chromaSum = 0;
   var lumaSum = 0;
   var numberOfPixels = px.length / 4;		       // total number of pixels in image (full bitstream contains each R,G,B and alpha channel)
-
-
 
 
   // loop over the whole image
@@ -130,6 +137,7 @@ function coverKey(img) {
   return (coverHue + wheelOffset) % 360;                     // see wheelOffset at top
 }
 
+
 window.onload = function () {
   var wall = document.querySelector('.wall');
   var covers = Array.from(wall.children);
@@ -140,6 +148,7 @@ window.onload = function () {
 </script>
 
 
-
 </body>
+
+
 </html>
