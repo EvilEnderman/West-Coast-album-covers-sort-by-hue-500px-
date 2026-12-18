@@ -1,0 +1,145 @@
+---
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./favicon.ico" type="image/x-icon">
+<title>West Coast Jack's Heatlist</title>
+<style>
+body { margin:0; }
+h1 { padding:0 12px; }
+.wall { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); }
+.wall img { display:block; width:100%; aspect-ratio:1; object-fit:cover; }
+</style>
+</head>
+<body>
+
+<h1>West Coast Jack's Heatlist</h1>
+<p>Work in progress - All images are 500x500px and above with some colour correction from washed out scans</p>
+
+
+<!-- covers are listed automatically from the covers folder.
+     file names: Artist___Album, with ___ between artist and album and _ for spaces. -->
+<div class="wall">
+{% assign files = site.static_files | sort: 'path' %}
+{% for f in files %}{% if f.path contains '/covers/' %}
+<img src="{{ f.path | remove_first: '/' }}" alt="{{ f.basename | replace: '___', ' – ' | replace: '_', ' ' }}">
+{% endif %}{% endfor %}
+</div>
+
+<script>
+
+// cover is shrunk to 32×32. 
+// washed-out and near-black pixels ignored
+// the rest vote for a hue
+// more vivid pixels getting a bigger vote
+// colour determined by hue with most votes
+// if there are few vivid pixels, the cover goes into a grey group, sorted by brightness
+
+// parameters to tweak
+var minSaturation = 0.25;   // pixel must be at least this saturated to vote
+var minValue = 0.2;         // ...and at least this bright
+var greyCutoff = 0.06;      // average chroma per pixel below this = grey cover
+var binWidth = 10;          // degrees per hue bin
+var wheelOffset = 15;       // rotates wheel so deep reds (350°+) sort with the reds at the front, not after the magentas
+var greySortStart = 1000;   // above every hue (0–359), so grey covers sort last
+
+// force override for ones that look out of place
+// (0 red, 30 orange, 60 yellow, 120 green, 180 cyan, 220 blue, 280 purple, 320 pink)
+var pinned = {
+  'Dubee_AKA_Sugawolf': 220 // Was with reds
+};
+
+function coverKey(img) {
+  for (var name in pinned) {
+    if (img.src.indexOf(name) !== -1) return (pinned[name] + wheelOffset) % 360;
+  }
+  var c = document.createElement('canvas');
+  c.width = c.height = 32;
+  var ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, 32, 32);
+  var px = ctx.getImageData(0, 0, 32, 32).data;
+
+  // https://en.wikipedia.org/wiki/HSL_and_HSV
+  // Hue Saturation and Value
+
+  // imagine a 360 degree colour wheel
+  // each image pixels can be put into a bin for each hue.
+  // binWidth of 10 gives us 36 coloured bins to throw pixels into.
+  // we go across the whole image each pixel at a time, if the pixel is saturated enough, we chuck it into the bin closest to its hue, otherwise skip that pixel
+  // if at the end we havent got enough coloured pixels, deem the image to be among the greys
+  // if we do, in simple terms, the colour is the winning bin 
+  // (more precisely, it takes into account the bins around it too - more forgiving if colours are right on the boundary)
+
+  // bin variables
+  var hueVotes = new Array(360 / binWidth).fill(0);
+  var numberOfBins = hueVotes.length;
+  var winningBin = 0;                                  
+  var winningScore = 0;                                // to keep track of which bin has the most
+
+  // running totals
+  var chromaSum = 0;
+  var lumaSum = 0;
+  var numberOfPixels = px.length / 4;		       // total number of pixels in image (full bitstream contains each R,G,B and alpha channel)
+
+
+
+
+  // loop over the whole image
+  // 32x32=1024, times 4 for each bit so length is 4096. step 4 is one pixel at a time so loop runs 1024 times
+  for (var i = 0; i < px.length; i += 4) { 
+
+	var r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255; // R G B (i+3 alpha transparensy not used)
+
+	var value = Math.max(r, g, b); //value (strongest channel)
+
+	var chroma = value - Math.min(r, g, b); //chroma - gap between biggest and smallest channels - eg grey 128,128,128 no chroma, red 255,0,0 massive chroma
+
+	lumaSum += 0.299 * r + 0.587 * g + 0.114 * b; //luma (NTSC cos america)
+
+	var saturation = value ? chroma / value : 0; //saturation=c/v if max greater than zero, 0 otherwise (prevent div by zero) 
+	//divide by brightness as per HSV - (this makes strong deep reds like 50,0,0 as saturated as 255,0,0)
+	
+	if (saturation < minSaturation || value < minValue) continue; //0.25/1 -> minimum saturation to count as vivid, skip this pixel and dont add to chroma sum
+
+	//hue calculation
+        //red is at 0/360deg, blue at 240deg, green at 120 degrees (colour wheel)
+	var x = r - (g + b) / 2;                        // red points along +x; green and blue each pull back by half cos cos(120) = -1/2
+	var y = Math.sqrt(3) / 2 * (g - b);             // green pulls up (sin(120) is positive root 3 over 2), blue pulls down (sin(240) is negative root 3 over 2)
+	var hue = Math.atan2(y, x) * 180 / Math.PI;     // arctan to get the angle of the arrow (-180 to +180)
+	if (hue < 0) hue += 360;  			// work in 0-360deg
+
+	hueVotes[Math.floor(hue / binWidth)] += chroma;     // inside the closest bin to the hue of this pixel, top it up by the value of chroma
+	chromaSum += chroma;				// keep a running tally of each pixels chroma
+  }
+
+  // early exit: image is grey
+  if (chromaSum / numberOfPixels < greyCutoff) return greySortStart - lumaSum / numberOfPixels; //greyCutoff default 0.06 is cut off between colour/grey; greys sort after colours, light to dark (1000 to get them out of the way)
+  // divide by n for an average per pixel
+
+  // work out the winning bin
+  for (var bin = 0; bin < numberOfBins; bin++) {
+    var leftBin = (bin + numberOfBins - 1) % numberOfBins;   // wraps 0 -> 35
+    var rightBin = (bin + 1) % numberOfBins;                 // wraps 35 -> 0
+    var windowScore = hueVotes[leftBin] + hueVotes[bin] + hueVotes[rightBin];
+    if (windowScore > winningScore) { winningScore = windowScore; winningBin = bin; }
+  }
+  var coverHue = winningBin * binWidth + binWidth / 2;       // centre of winning bin, degrees
+  return (coverHue + wheelOffset) % 360;                     // see wheelOffset at top
+}
+
+window.onload = function () {
+  var wall = document.querySelector('.wall');
+  var covers = Array.from(wall.children);
+  covers.forEach(function (img) { img.key = coverKey(img); });
+  covers.sort(function (a, b) { return a.key - b.key; });
+  covers.forEach(function (img) { wall.appendChild(img); });
+};
+</script>
+
+
+
+</body>
+</html>
