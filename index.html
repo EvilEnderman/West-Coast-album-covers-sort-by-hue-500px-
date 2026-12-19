@@ -56,7 +56,7 @@ var minSaturation = 0.25;   // pixel must be at least this saturated to vote
 var minValue = 0.2;         // ...and at least this bright
 var greyCutoff = 0.05;      // average chroma per pixel below this = grey cover
 var binWidth = 10;          // degrees per hue bin
-var wheelOffset = 0;       // rotates wheel so deep reds (350°+) sort with the reds at the front, not after the magentas
+var wheelOffset = 10;       // rotates wheel - 10 for purples after blue
 var greySortStart = 1000;   // above every hue (0–359), so grey covers sort last
 
 // force override for ones that look out of place
