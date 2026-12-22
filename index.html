@@ -66,14 +66,14 @@ var pinned = {
   'Second_II_None___Second_II_None': 120,        // was with reds, moved to green
   'Prophets_Of_Rage___No_More_Patience':280,     // needs to be purple
   'Young_Ed___Time_To_Stack':290,                // needs to be purple
-  'Mac_And_AK___Westbound':1000,                  // purplest of the greys - show first
-  'Psycho_Gangsta___Ballin_4_Life':1001,          // some blue/purple, show next
+  'Mac_And_AK___Westbound':500,                  // purplest of the greys - show first
+  'Psycho_Gangsta___Ballin_4_Life':501,          // some blue/purple, show next
 };
 
 
 function coverKey(img) {
   for (var name in pinned) {
-    if (img.src.indexOf(name) !== -1) return (pinned[name] + wheelOffset) % 360;
+    if (img.src.indexOf(name) !== -1) return (pinned[name] + wheelOffset); // remove % 360 for ordering greys
   }
   var c = document.createElement('canvas');
   c.width = c.height = 32;
